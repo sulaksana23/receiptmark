@@ -49,6 +49,8 @@ Prices line up, long names wrap, and nothing runs off the paper. You can design 
 
 **[Open the playground](https://sulaksana23.github.io/receiptmark/)**: type a receipt and see it at once. Pick 58 or 80 mm paper, add a logo, share a link, save SVG, PNG or printer commands, and in Chrome or Edge send it to a USB or serial thermal printer. It runs the same Rust code as the command line tool, compiled to WebAssembly, and the receipt stays in your browser.
 
+[![Typing a receipt in the playground and seeing it at once](docs/playground.gif)](https://sulaksana23.github.io/receiptmark/)
+
 To run it yourself:
 
 ```shell
