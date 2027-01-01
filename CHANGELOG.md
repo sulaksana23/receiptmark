@@ -1,8 +1,9 @@
 # Changelog
 
-## Unreleased
+## 0.2.0 - 2027-01-01
 
 - Logos: `[logo] shop.png` prints a PNG picture, and `parse_with` loads it in Rust
+- `Block` has a new `Logo` variant, so Rust code that matches every variant needs one more arm
 - Restaurant example for 80 mm paper
 - README pictures and a diagram of how it works
 
