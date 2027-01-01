@@ -13,10 +13,12 @@
 
 mod escpos;
 mod layout;
+mod logo;
 mod markup;
 mod svg;
 
 pub use escpos::escpos;
 pub use layout::{Paper, text};
-pub use markup::{Align, Block, ParseError, Receipt, parse};
+pub use logo::Logo;
+pub use markup::{Align, Block, ParseError, Receipt, parse, parse_with};
 pub use svg::svg;

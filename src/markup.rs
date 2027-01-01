@@ -2,6 +2,8 @@ use std::fmt;
 
 use qrcode::QrCode;
 
+use crate::logo::Logo;
+
 /// Where a line sits on the paper.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum Align {
@@ -30,6 +32,8 @@ pub enum Block {
     /// A line across the paper, drawn with this character.
     Rule(char),
     Qr(String),
+    /// A centered picture.
+    Logo(Logo),
     /// Blank lines.
     Feed(u8),
     Cut,
@@ -57,13 +61,22 @@ impl fmt::Display for ParseError {
 
 impl std::error::Error for ParseError {}
 
-/// Read receipt markup.
+/// Read receipt markup that has no pictures.
+///
+/// This never opens a file, so `[logo]` is an error here. Use [`parse_with`] for that.
 pub fn parse(source: &str) -> Result<Receipt, ParseError> {
+    parse_with(source, |_| {
+        Err("[logo] needs parse_with, which loads the picture".into())
+    })
+}
+
+/// Read receipt markup, calling `load` with the text after each `[logo]`.
+pub fn parse_with(source: &str, mut load: impl FnMut(&str) -> Result<Logo, String>) -> Result<Receipt, ParseError> {
     let source = source.strip_prefix('\u{feff}').unwrap_or(source);
     let mut blocks = Vec::new();
 
     for (index, line) in source.lines().enumerate() {
-        if let Some(block) = parse_line(line).map_err(|message| ParseError {
+        if let Some(block) = parse_line(line, &mut load).map_err(|message| ParseError {
             line: index + 1,
             message,
         })? {
@@ -74,7 +87,9 @@ pub fn parse(source: &str) -> Result<Receipt, ParseError> {
     Ok(Receipt { blocks })
 }
 
-fn parse_line(line: &str) -> Result<Option<Block>, String> {
+type Load<'a> = &'a mut dyn FnMut(&str) -> Result<Logo, String>;
+
+fn parse_line(line: &str, load: Load) -> Result<Option<Block>, String> {
     // Control characters could carry printer commands, so they never get past this point.
     let line: String = line
         .chars()
@@ -107,7 +122,7 @@ fn parse_line(line: &str) -> Result<Option<Block>, String> {
         }
     }
     if line.starts_with('[') {
-        return parse_command(line).map(Some);
+        return parse_command(line, load).map(Some);
     }
 
     let (align, rest) = if let Some(rest) = line.strip_prefix("^ ") {
@@ -139,7 +154,7 @@ fn parse_line(line: &str) -> Result<Option<Block>, String> {
     }))
 }
 
-fn parse_command(line: &str) -> Result<Block, String> {
+fn parse_command(line: &str, load: Load) -> Result<Block, String> {
     let (name, value) = line[1..]
         .split_once(']')
         .ok_or("this command has no closing bracket; start the line with \\ to print it as text")?;
@@ -151,6 +166,8 @@ fn parse_command(line: &str) -> Result<Block, String> {
             Ok(_) => Ok(Block::Qr(value.to_owned())),
             Err(_) => Err("this text is too long for a QR code".into()),
         },
+        "logo" if value.is_empty() => Err("[logo] needs a PNG file, such as [logo] shop.png".into()),
+        "logo" => load(value).map(Block::Logo),
         "feed" if value.is_empty() => Ok(Block::Feed(1)),
         "feed" => match value.parse() {
             Ok(lines @ 1..=20) => Ok(Block::Feed(lines)),
@@ -159,7 +176,7 @@ fn parse_command(line: &str) -> Result<Block, String> {
         "cut" => Ok(Block::Cut),
         "drawer" => Ok(Block::Drawer),
         other => Err(format!(
-            "unknown command [{other}]; use qr, feed, cut or drawer, or start the line with \\ to print it as text"
+            "unknown command [{other}]; use qr, logo, feed, cut or drawer, or start the line with \\ to print it as text"
         )),
     }
 }

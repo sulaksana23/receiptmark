@@ -3,6 +3,7 @@ use std::fmt::Write;
 use qrcode::{Color, QrCode};
 
 use crate::layout::{Paper, Row, rows};
+use crate::logo::Raster;
 use crate::markup::Receipt;
 
 const CELL: usize = 10;
@@ -59,6 +60,12 @@ pub fn svg(receipt: &Receipt, paper: Paper) -> String {
                 push_qr(&mut body, &data, (width - QR_SIZE) / 2, y + 10);
                 y += QR_SIZE + 20;
             }
+            Row::Logo(logo) => {
+                // A character is 12 dots wide on paper and CELL units wide here.
+                let (w, h) = (logo.width * CELL / 12, logo.height * CELL / 12);
+                push_logo(&mut body, &logo, (width - w) / 2, y + 6, w, h);
+                y += h + 10;
+            }
             Row::Cut | Row::Drawer => {}
         }
     }
@@ -107,6 +114,24 @@ fn push_qr(out: &mut String, data: &str, x: usize, y: usize) {
     let _ = write!(
         out,
         r#"<svg x="{x}" y="{y}" width="{QR_SIZE}" height="{QR_SIZE}" viewBox="0 0 {modules} {modules}" shape-rendering="crispEdges"><path d="{path}"/></svg>"#
+    );
+}
+
+fn push_logo(out: &mut String, logo: &Raster, x: usize, y: usize, width: usize, height: usize) {
+    let mut path = String::new();
+    for (row, line) in logo.dots.chunks(logo.width).enumerate() {
+        let mut start = 0;
+        for run in line.chunk_by(|a, b| a == b) {
+            if run[0] {
+                let _ = write!(path, "M{start} {row}h{0}v1h-{0}z", run.len());
+            }
+            start += run.len();
+        }
+    }
+    let _ = write!(
+        out,
+        r#"<svg x="{x}" y="{y}" width="{width}" height="{height}" viewBox="0 0 {} {}"><path d="{path}"/></svg>"#,
+        logo.width, logo.height
     );
 }
 

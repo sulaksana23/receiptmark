@@ -2,7 +2,7 @@ use std::io::Read;
 use std::net::TcpListener;
 use std::process::Command;
 
-use receiptmark::{Align, Block, Paper, Receipt, escpos, parse, svg, text};
+use receiptmark::{Align, Block, Logo, Paper, Receipt, escpos, parse, parse_with, svg, text};
 
 fn receipt(source: &str) -> Receipt {
     parse(source).unwrap()
@@ -173,4 +173,95 @@ fn wrong_options_are_refused() {
         assert!(!output.status.success());
         assert!(output.stderr.starts_with(b"receiptmark: "));
     }
+}
+
+fn png(width: u32, height: u32, color: png::ColorType, pixels: &[u8]) -> Vec<u8> {
+    let mut out = Vec::new();
+    let mut encoder = png::Encoder::new(&mut out, width, height);
+    encoder.set_color(color);
+    encoder.set_depth(png::BitDepth::Eight);
+    encoder.write_header().unwrap().write_image_data(pixels).unwrap();
+    out
+}
+
+fn with_logo(picture: &[u8]) -> Receipt {
+    parse_with("[logo] shop.png", |name| {
+        assert_eq!(name, "shop.png");
+        Logo::from_png(picture)
+    })
+    .unwrap()
+}
+
+#[test]
+fn logo_dots_reach_the_printer() {
+    // Ten dots wide: black, white, then black to the end; the second line is white.
+    let mut pixels = vec![0, 255];
+    pixels.extend([0; 8]);
+    pixels.extend([255; 10]);
+    let receipt = with_logo(&png(10, 2, png::ColorType::Grayscale, &pixels));
+    assert_eq!(
+        escpos(&receipt, Paper::MM58),
+        b"\x1b@\x1ba\x01\x1dv0\x00\x02\x00\x02\x00\xbf\xc0\x00\x00\x1ba\x00"
+    );
+    assert!(svg(&receipt, Paper::MM58).contains("M0 0h1v1h-1zM2 0h8v1h-8z"));
+    assert_eq!(text(&receipt, Paper::MM58).trim(), "[LOGO]");
+}
+
+#[test]
+fn transparent_parts_stay_white() {
+    let receipt = with_logo(&png(2, 1, png::ColorType::Rgba, &[0, 0, 0, 0, 0, 0, 0, 255]));
+    assert!(contains(
+        &escpos(&receipt, Paper::MM58),
+        b"\x1dv0\x00\x01\x00\x01\x00\x40"
+    ));
+}
+
+#[test]
+fn large_logos_shrink_to_the_paper() {
+    for (width, height, columns, bytes, lines) in
+        [(2000, 100, 32, 48, 19), (1000, 1000, 48, 25, 200), (1, 900, 16, 1, 200)]
+    {
+        let picture = png(
+            width,
+            height,
+            png::ColorType::Grayscale,
+            &vec![0; (width * height) as usize],
+        );
+        let out = escpos(&with_logo(&picture), Paper::with_columns(columns).unwrap());
+        assert!(
+            contains(&out, &[0x1d, b'v', b'0', 0, bytes, 0, lines, 0]),
+            "{width}x{height}"
+        );
+        assert_eq!(out.len(), 2 + 3 + 8 + usize::from(bytes) * usize::from(lines) + 3);
+    }
+}
+
+#[test]
+fn grey_keeps_its_tone() {
+    let out = escpos(
+        &with_logo(&png(80, 80, png::ColorType::Grayscale, &[128; 6400])),
+        Paper::MM58,
+    );
+    let black: u32 = out[13..out.len() - 3].iter().map(|byte| byte.count_ones()).sum();
+    assert!((2900..3500).contains(&black), "{black}");
+}
+
+#[test]
+fn logo_mistakes_name_the_line() {
+    assert!(parse("[logo] shop.png").is_err());
+    for (source, part) in [("ok\n[logo]", "needs a PNG"), ("ok\n[logo] x", "not a readable PNG")] {
+        let error = parse_with(source, |_| Logo::from_png(b"GIF89a")).unwrap_err();
+        assert_eq!(error.line, 2);
+        assert!(error.message.contains(part), "{error}");
+    }
+}
+
+#[test]
+fn the_command_finds_logos_next_to_the_receipt() {
+    let output = Command::new(env!("CARGO_BIN_EXE_receiptmark"))
+        .args(["text", "examples/restaurant.receipt"])
+        .output()
+        .unwrap();
+    assert!(output.status.success());
+    assert!(String::from_utf8(output.stdout).unwrap().contains("[LOGO]"));
 }
