@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Receiptmark Playground</title>
+<meta name="description" content="Write a receipt in plain text, preview it as you type, and print it on a thermal printer from the browser.">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+<script type="module" src="app.js"></script>
+</head>
+<body>
+<header>
+  <h1>receiptmark <span>playground</span></h1>
+  <a href="https://github.com/sulaksana23/receiptmark">GitHub</a>
+</header>
+<div class="bar">
+  <select id="example" aria-label="Load an example">
+    <option value="">Examples…</option><option value="coffee">Coffee shop</option><option value="laundry">Laundry ticket</option><option value="restaurant">Restaurant bill</option>
+  </select>
+  <select id="paper" aria-label="Paper width"><option value="32">58 mm</option><option value="48">80 mm</option></select>
+  <label class="button">Logo<input id="logo" type="file" accept="image/png" hidden></label>
+  <button id="share" type="button">Share link</button>
+  <span class="gap"></span>
+  <button id="save-svg" type="button">SVG</button>
+  <button id="save-png" type="button">PNG</button>
+  <button id="save-bin" type="button" title="Raw ESC/POS printer commands">ESC/POS</button>
+  <button id="print-usb" type="button" class="primary" hidden>Print (USB)</button>
+  <button id="print-serial" type="button" class="primary" hidden>Print (serial)</button>
+</div>
+<main>
+  <section class="write">
+    <textarea id="source" spellcheck="false" aria-label="Receipt source"></textarea>
+    <p id="error" role="alert" hidden></p>
+    <details>
+      <summary>Markup</summary>
+      <code># Title</code> <code>Latte | 7.00</code> <code>^ centered</code> <code>&gt; right</code> <code>**bold**</code> <code>---</code>
+      <code>[qr] text</code> <code>[logo] shop.png</code> <code>[feed] 2</code> <code>[cut]</code> <code>[drawer]</code> <code>// note</code>
+    </details>
+  </section>
+  <section class="paper"><img id="preview" alt="Preview of the printed receipt"></section>
+</main>
+<footer>
+  <span id="status" role="status"></span>
+  <span id="no-print" hidden>Printing from the page needs Chrome or Edge. Download ESC/POS instead.</span>
+  <span>Your receipt stays in your browser.</span>
+</footer>
+</body>
+</html>

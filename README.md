@@ -45,6 +45,18 @@ Change | 2.73
 
 Prices line up, long names wrap, and nothing runs off the paper. You can design a receipt without a printer on your desk.
 
+## Try it in the browser
+
+**[Open the playground](https://sulaksana23.github.io/receiptmark/)**: type a receipt and see it at once. Pick 58 or 80 mm paper, add a logo, share a link, save SVG, PNG or printer commands, and in Chrome or Edge send it to a USB or serial thermal printer. It runs the same Rust code as the command line tool, compiled to WebAssembly, and the receipt stays in your browser.
+
+To run it yourself:
+
+```shell
+rustup target add wasm32-unknown-unknown
+./web/build.sh
+python3 -m http.server -d web
+```
+
 ## How it works
 
 ![Flow: a receipt file is parsed, laid out for the paper width, then written as text, SVG or ESC/POS for a terminal, an image or a printer](docs/flow.svg)
