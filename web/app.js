@@ -5,7 +5,7 @@ const editor = $('source'), preview = $('preview'), errorBox = $('error'), statu
 let render, logo = new Uint8Array(), svgText = '', previewUrl = '';
 
 // Share links keep the whole receipt after the #, which is never sent to a server.
-const encode = text => btoa(String.fromCharCode(...new TextEncoder().encode(text))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const encode = text => btoa(String.fromCharCode(...new TextEncoder().encode(text))).replace(/\+/g, '-').replace(/\//g, '_').replaceAll('=', '');
 const decode = data => new TextDecoder().decode(Uint8Array.from(atob(data.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0)));
 const columns = () => Number($('paper').value);
 
@@ -15,9 +15,13 @@ function say(message) {
     say.timer = setTimeout(() => { status.textContent = ''; }, 4000);
 }
 
-function update() {
+// Only your own typing is saved, so opening a shared link keeps your draft.
+function save() {
     localStorage.setItem('receipt', editor.value);
-    localStorage.setItem('paper', $('paper').value);
+    localStorage.setItem('paper', columns() === 48 ? '48' : '32');
+}
+
+function update() {
     try {
         svgText = new TextDecoder().decode(render(editor.value, columns(), SVG, logo));
     } catch (error) {
@@ -86,16 +90,17 @@ async function example(name) {
     update();
 }
 
-editor.addEventListener('input', update);
-$('paper').addEventListener('change', update);
-$('example').addEventListener('change', event => { if (event.target.value) example(event.target.value); event.target.value = ''; });
+const edited = () => { save(); update(); };
+editor.addEventListener('input', edited);
+$('paper').addEventListener('change', edited);
+$('example').addEventListener('change', event => { if (event.target.value) example(event.target.value).catch(error => say(`Could not load the example: ${error.message}`)); event.target.value = ''; });
 $('logo').addEventListener('change', async event => {
     const file = event.target.files[0];
     if (!file) return;
     logo = new Uint8Array(await file.arrayBuffer());
-    if (!/^\s*\[logo\]/m.test(editor.value)) editor.value = `[logo] ${file.name}\n${editor.value}`;
+    if (!editor.value.split('\n').some(line => line.trimStart().startsWith('[logo]'))) editor.value = `[logo] ${file.name}\n${editor.value}`;
     event.target.value = '';
-    update();
+    edited();
 });
 $('share').addEventListener('click', async () => {
     location.hash = `r=${encode(editor.value)}&w=${columns()}`;
@@ -120,12 +125,13 @@ $('save-png').addEventListener('click', saving(() => {
 
 for (const [id, api, send] of [['print-usb', 'usb', printUsb], ['print-serial', 'serial', printSerial]]) {
     $(id).hidden = !(api in navigator);
-    $(id).addEventListener('click', () => print(send));
+    $(id).addEventListener('click', () => { print(send).catch(error => say(error.message)); });
 }
 $('no-print').hidden = 'usb' in navigator || 'serial' in navigator;
 
 async function start() {
-    render = await load(await (await fetch('receiptmark.wasm')).arrayBuffer());
+    const { instance } = await WebAssembly.instantiateStreaming(fetch('receiptmark.wasm'), {});
+    render = load(instance);
     const shared = new URLSearchParams(location.hash.slice(1));
     try {
         if (shared.has('r')) {

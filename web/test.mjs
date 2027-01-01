@@ -5,7 +5,8 @@ import { load, SVG, TEXT, ESCPOS } from './engine.js';
 
 const here = new URL('.', import.meta.url);
 const read = path => readFileSync(new URL(path, here));
-const render = await load(read('receiptmark.wasm'));
+const { instance } = await WebAssembly.instantiate(read('receiptmark.wasm'), {});
+const render = load(instance);
 const string = bytes => new TextDecoder().decode(bytes);
 
 for (const name of ['coffee', 'laundry', 'restaurant']) {

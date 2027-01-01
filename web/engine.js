@@ -1,8 +1,7 @@
 // Loads the WebAssembly build of the receiptmark library.
 export const SVG = 0, TEXT = 1, ESCPOS = 2;
 
-export async function load(bytes) {
-    const { instance } = await WebAssembly.instantiate(bytes, {});
+export function load(instance) {
     const { memory, alloc, dealloc, render } = instance.exports;
 
     const copyIn = data => {
