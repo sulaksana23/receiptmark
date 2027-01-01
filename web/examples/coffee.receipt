@@ -1,0 +1,22 @@
+// Lines that start with // are comments
+# SUNSET COFFEE
+^ 12 Beach Road, Bali
+^ Table 4
+---
+Order 1042 | 10:24
+Served by Made
+---
+2 x Iced latte | 7.00
+1 x Banana pancake with coconut syrup | 5.50
+1 x Fresh orange juice | 3.20
+---
+Subtotal | 15.70
+Service 10% | 1.57
+**TOTAL | 17.27**
+Cash | 20.00
+Change | 2.73
+===
+^ **Thank you, see you again!**
+[qr] https://example.com/r/1042
+^ Scan for your receipt
+[cut]

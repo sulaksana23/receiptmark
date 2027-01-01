@@ -9,7 +9,7 @@ repository = "https://github.com/sulaksana23/receiptmark"
 readme = "README.md"
 keywords = ["receipt", "escpos", "thermal", "printer", "pos"]
 categories = ["command-line-utilities", "hardware-support"]
-exclude = ["docs/", ".github/"]
+exclude = ["docs/", ".github/", "web/"]
 
 [dependencies]
 png = "0.18"

@@ -1,0 +1,20 @@
+[package]
+name = "receiptmark-web"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+receiptmark = { path = "../.." }
+
+[profile.release]
+opt-level = "z"
+lto = true
+panic = "abort"
+strip = true
+
+# Kept apart from the command line tool's build.
+[workspace]

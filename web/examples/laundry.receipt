@@ -1,0 +1,14 @@
+# FRESH FOLD
+^ Pickup ticket
+---
+Ticket | A-217
+Customer | Wayan
+Ready | Fri 17:00
+---
+Wash and fold 4.5 kg | 9.00
+Express | 3.00
+**PAID | 12.00**
+---
+[qr] https://example.com/t/A-217
+^ Show this code at pickup
+[cut]
