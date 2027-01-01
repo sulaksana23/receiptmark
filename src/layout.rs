@@ -1,3 +1,4 @@
+use crate::logo::Raster;
 use crate::markup::{Align, Block, Receipt};
 
 /// How many characters fit on one line.
@@ -33,6 +34,7 @@ pub(crate) enum Row {
     Title(String),
     Line { text: String, bold: bool },
     Qr(String),
+    Logo(Raster),
     Cut,
     Drawer,
 }
@@ -61,6 +63,7 @@ pub(crate) fn rows(receipt: &Receipt, paper: Paper) -> Vec<Row> {
                 bold: false,
             }),
             Block::Qr(data) => rows.push(Row::Qr(data.clone())),
+            Block::Logo(logo) => rows.push(Row::Logo(logo.raster(width))),
             Block::Feed(lines) => rows.extend((0..*lines).map(|_| Row::Line {
                 text: String::new(),
                 bold: false,
@@ -73,7 +76,7 @@ pub(crate) fn rows(receipt: &Receipt, paper: Paper) -> Vec<Row> {
     rows
 }
 
-/// The receipt as plain text. QR codes appear as their content.
+/// The receipt as plain text. QR codes appear as their content, logos as `[LOGO]`.
 pub fn text(receipt: &Receipt, paper: Paper) -> String {
     let mut out = String::new();
 
@@ -82,6 +85,7 @@ pub fn text(receipt: &Receipt, paper: Paper) -> String {
             Row::Title(text) => pad(&text, paper.columns, Align::Center),
             Row::Line { text, .. } => text,
             Row::Qr(data) => format!("[QR] {data}"),
+            Row::Logo(_) => pad("[LOGO]", paper.columns, Align::Center),
             Row::Cut | Row::Drawer => continue,
         };
         out.push_str(line.trim_end());

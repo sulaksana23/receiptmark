@@ -1,10 +1,11 @@
 use std::fs;
 use std::io::{self, Read, Write};
 use std::net::{TcpStream, ToSocketAddrs};
+use std::path::Path;
 use std::process::ExitCode;
 use std::time::Duration;
 
-use receiptmark::Paper;
+use receiptmark::{Logo, Paper};
 
 const HELP: &str = "\
 Write receipts in plain text, then preview or print them.
@@ -106,7 +107,13 @@ fn run(options: Options) -> Result<(), String> {
     } else {
         fs::read_to_string(&options.file).map_err(|error| format!("could not read {}: {error}", options.file))?
     };
-    let receipt = receiptmark::parse(&source).map_err(|error| format!("{}: {error}", options.file))?;
+    let receipt = receiptmark::parse_with(&source, |name| {
+        // Logos sit next to the receipt; for standard input, in the current folder.
+        let path = Path::new(&options.file).parent().unwrap_or(Path::new("")).join(name);
+        let bytes = fs::read(&path).map_err(|error| format!("could not read {}: {error}", path.display()))?;
+        Logo::from_png(&bytes).map_err(|error| format!("{}: {error}", path.display()))
+    })
+    .map_err(|error| format!("{}: {error}", options.file))?;
 
     let bytes = match options.command.as_str() {
         "text" => receiptmark::text(&receipt, options.paper).into_bytes(),

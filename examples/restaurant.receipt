@@ -1,0 +1,21 @@
+// Made for 80 mm paper: receiptmark text restaurant.receipt --width 48
+[logo] warung.png
+# WARUNG SENJA
+^ Jalan Pantai 8, Bali
+===
+Table 12 | 4 guests
+Order 2087 | 19:42
+---
+2 x Grilled fish with sambal matah | 24.00
+1 x Chicken satay, 10 sticks | 8.50
+4 x Steamed rice | 4.00
+3 x Young coconut | 9.00
+---
+Subtotal | 45.50
+Service 5% | 2.28
+Tax 10% | 4.78
+**TOTAL | 52.56**
+Card | 52.56
+===
+^ **Thank you for dining with us**
+[cut]
